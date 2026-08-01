@@ -1,0 +1,1249 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#fff7ed" />
+  <title>たしざん れんしゅう</title>
+  <style>
+    :root {
+      --bg: #fff7ed;
+      --card: #ffffff;
+      --ink: #292524;
+      --muted: #78716c;
+      --primary: #ea580c;
+      --primary-dark: #c2410c;
+      --primary-soft: #ffedd5;
+      --good: #15803d;
+      --good-soft: #dcfce7;
+      --bad: #b91c1c;
+      --bad-soft: #fee2e2;
+      --line: #fed7aa;
+      --shadow: 0 18px 45px rgba(124, 45, 18, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 15% 15%, rgba(251, 146, 60, 0.18), transparent 25rem),
+        radial-gradient(circle at 85% 80%, rgba(250, 204, 21, 0.18), transparent 26rem),
+        var(--bg);
+      display: grid;
+      place-items: center;
+      padding: 20px;
+    }
+
+    button, input { font: inherit; }
+
+    .app {
+      width: min(820px, 100%);
+      background: rgba(255, 255, 255, 0.95);
+      border: 2px solid rgba(254, 215, 170, 0.9);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    header {
+      padding: 24px 24px 18px;
+      text-align: center;
+      background: linear-gradient(135deg, #fff7ed, #fffbeb);
+      border-bottom: 1px solid var(--line);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.55rem, 4vw, 2.2rem);
+      letter-spacing: 0.04em;
+    }
+
+    header p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    main { padding: clamp(18px, 4vw, 32px); }
+
+    .settings {
+      display: grid;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .control-group {
+      display: grid;
+      gap: 9px;
+    }
+
+    .label {
+      font-size: 0.88rem;
+      color: var(--muted);
+      font-weight: 850;
+      text-align: center;
+    }
+
+    .segmented {
+      display: grid;
+      gap: 8px;
+    }
+
+    .main-modes { grid-template-columns: repeat(4, 1fr); }
+    .normal-modes { grid-template-columns: repeat(6, 1fr); }
+    .answer-modes { grid-template-columns: repeat(2, 1fr); }
+
+    .segment-btn {
+      min-height: 52px;
+      padding: 7px 10px;
+      border: 2px solid var(--line);
+      border-radius: 14px;
+      background: #fff;
+      color: var(--ink);
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .segment-btn:hover:not(:disabled) { transform: translateY(-1px); }
+    .segment-btn:disabled { opacity: 0.55; cursor: default; }
+
+    .segment-btn.active {
+      color: #fff;
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .normal-detail[hidden] { display: none; }
+
+    .ready-card {
+      padding: 28px 20px;
+      border: 2px solid var(--line);
+      border-radius: 24px;
+      background: linear-gradient(145deg, #fff, #fffaf5);
+      text-align: center;
+    }
+
+    .ready-title {
+      margin: 0;
+      color: var(--primary-dark);
+      font-size: 1.2rem;
+      font-weight: 950;
+    }
+
+    .ready-copy {
+      margin: 10px 0 20px;
+      color: var(--muted);
+      font-weight: 800;
+      line-height: 1.65;
+    }
+
+    .start-btn {
+      min-width: 220px;
+      min-height: 62px;
+      border: 0;
+      border-radius: 18px;
+      color: #fff;
+      background: var(--primary);
+      font-size: 1.25rem;
+      font-weight: 950;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #c2410c;
+    }
+
+    .start-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #c2410c;
+    }
+
+    .quiz-view[hidden], .ready-view[hidden], .result[hidden] { display: none; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .stat {
+      padding: 11px 8px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #fffaf5;
+      text-align: center;
+    }
+
+    .stat span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.75rem;
+      font-weight: 800;
+    }
+
+    .stat strong {
+      display: block;
+      margin-top: 2px;
+      font-size: 1.2rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat.timer {
+      border-color: #fdba74;
+      background: #fff7ed;
+    }
+
+    .stat.timer strong { color: var(--primary-dark); }
+
+    .progress-track {
+      height: 10px;
+      margin-bottom: 22px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #ffedd5;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #fb923c, #f59e0b);
+      transition: width 0.25s ease;
+    }
+
+    .quiz-card {
+      padding: clamp(22px, 6vw, 42px) 18px;
+      border-radius: 24px;
+      border: 2px solid var(--line);
+      background: linear-gradient(145deg, #ffffff, #fffaf5);
+      text-align: center;
+    }
+
+    .question-number {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 0.92rem;
+      font-weight: 850;
+    }
+
+    .problem {
+      margin: 0;
+      font-size: clamp(2.9rem, 12vw, 6.2rem);
+      line-height: 1.08;
+      font-weight: 950;
+      letter-spacing: 0.01em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .feedback {
+      min-height: 56px;
+      margin: 18px auto 12px;
+      display: grid;
+      place-items: center;
+      max-width: 560px;
+      font-size: 1.02rem;
+      line-height: 1.55;
+      font-weight: 900;
+    }
+
+    .feedback.good { color: var(--good); }
+    .feedback.bad { color: var(--bad); }
+
+    .answers {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    .answer-btn {
+      min-height: 74px;
+      border: 2px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+      color: var(--ink);
+      font-size: clamp(1.55rem, 6vw, 2.15rem);
+      font-weight: 950;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #fed7aa;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.15s ease;
+    }
+
+    .answer-btn:hover:not(:disabled) { background: #fff7ed; }
+
+    .answer-btn:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #fed7aa;
+    }
+
+    .answer-btn.correct {
+      color: var(--good);
+      border-color: #86efac;
+      background: var(--good-soft);
+      box-shadow: 0 5px 0 #86efac;
+    }
+
+    .answer-btn.wrong {
+      color: var(--bad);
+      border-color: #fca5a5;
+      background: var(--bad-soft);
+      box-shadow: 0 5px 0 #fca5a5;
+    }
+
+    .answer-btn:disabled { cursor: default; }
+
+    .input-answer {
+      display: none;
+      max-width: 420px;
+      margin: 0 auto;
+      gap: 12px;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: stretch;
+    }
+
+    .input-answer.show { display: grid; }
+
+    .number-input {
+      width: 100%;
+      min-height: 72px;
+      padding: 6px 18px;
+      border: 3px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+      color: var(--ink);
+      text-align: center;
+      font-size: 2rem;
+      font-weight: 950;
+      outline: none;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .number-input:focus { border-color: #fb923c; }
+
+    .submit-answer {
+      min-width: 112px;
+      border: 0;
+      border-radius: 18px;
+      color: #fff;
+      background: var(--primary);
+      font-weight: 950;
+      cursor: pointer;
+    }
+
+    .submit-answer:hover { background: var(--primary-dark); }
+    .submit-answer:disabled, .number-input:disabled { opacity: 0.6; cursor: default; }
+
+    .actions {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .action-btn {
+      min-height: 46px;
+      padding: 0 18px;
+      border-radius: 14px;
+      border: 0;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .action-btn.primary { color: #fff; background: var(--primary); }
+    .action-btn.primary:hover { background: var(--primary-dark); }
+    .action-btn.secondary { color: var(--primary-dark); background: var(--primary-soft); }
+
+    .result {
+      padding: 30px 20px;
+      text-align: center;
+    }
+
+    .result-emoji { font-size: 4rem; line-height: 1; }
+
+    .result h2 {
+      margin: 14px 0 8px;
+      font-size: clamp(1.6rem, 5vw, 2.2rem);
+    }
+
+    .result-score {
+      margin: 0;
+      color: var(--primary-dark);
+      font-size: clamp(2.8rem, 11vw, 5rem);
+      font-weight: 950;
+    }
+
+    .result-message {
+      margin: 8px 0 18px;
+      color: var(--muted);
+      font-weight: 800;
+    }
+
+    .result-time-card {
+      max-width: 440px;
+      margin: 0 auto 16px;
+      padding: 17px 12px;
+      border: 2px solid #fdba74;
+      border-radius: 18px;
+      background: #fff7ed;
+    }
+
+    .result-time-card span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 850;
+    }
+
+    .result-time-card strong {
+      display: block;
+      margin-top: 4px;
+      font-size: 2rem;
+      color: var(--primary-dark);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rank-message {
+      max-width: 520px;
+      margin: 0 auto 16px;
+      padding: 12px 16px;
+      border-radius: 16px;
+      background: #fffbeb;
+      color: #92400e;
+      font-weight: 900;
+      line-height: 1.55;
+    }
+
+    .ranking {
+      max-width: 520px;
+      margin: 0 auto 18px;
+      padding: 16px;
+      border: 2px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+      text-align: left;
+    }
+
+    .ranking h3 {
+      margin: 0 0 10px;
+      text-align: center;
+      font-size: 1.05rem;
+    }
+
+    .ranking ol {
+      margin: 0;
+      padding-left: 2.2rem;
+    }
+
+    .ranking li {
+      padding: 5px 8px;
+      border-radius: 9px;
+      font-weight: 850;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ranking li.current { background: #ffedd5; color: var(--primary-dark); }
+    .ranking-empty { margin: 0; text-align: center; color: var(--muted); font-weight: 800; }
+
+    .wrong-summary {
+      max-width: 520px;
+      margin: 0 auto 20px;
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: #fff7ed;
+      color: var(--muted);
+      text-align: left;
+      font-size: 0.9rem;
+      font-weight: 800;
+      line-height: 1.6;
+    }
+
+    .wrong-summary strong { color: var(--ink); }
+
+    .hint {
+      margin: 16px 0 0;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.78rem;
+      line-height: 1.55;
+    }
+
+    button:focus-visible, input:focus-visible {
+      outline: 4px solid rgba(59, 130, 246, 0.4);
+      outline-offset: 3px;
+    }
+
+    @media (max-width: 700px) {
+      body { padding: 10px; }
+      .app { border-radius: 22px; }
+      header { padding: 20px 14px 15px; }
+      main { padding: 16px 14px 22px; }
+      .main-modes { grid-template-columns: repeat(2, 1fr); }
+      .normal-modes { grid-template-columns: repeat(3, 1fr); }
+      .quiz-card { padding-inline: 12px; }
+      .answer-btn { min-height: 66px; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 410px) {
+      .segment-btn { min-height: 48px; font-size: 0.86rem; }
+      .input-answer.show { grid-template-columns: 1fr; }
+      .submit-answer { min-height: 54px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" role="application" aria-label="たしざん練習アプリ">
+    <header>
+      <h1>たしざん れんしゅう</h1>
+      <p>10もんの タイムに ちょうせんしよう</p>
+    </header>
+
+    <main>
+      <section class="settings" id="settings" aria-label="練習設定">
+        <div class="control-group">
+          <div class="label">もんだいの モード</div>
+          <div class="segmented main-modes" id="mainModeButtons">
+            <button class="segment-btn active" data-main-mode="normal" type="button">ふつうの たしざん</button>
+            <button class="segment-btn" data-main-mode="make5" type="button">たして5</button>
+            <button class="segment-btn" data-main-mode="make10" type="button">たして10</button>
+            <button class="segment-btn" data-main-mode="complementMix" type="button">くみあわせ</button>
+          </div>
+        </div>
+
+        <div class="control-group normal-detail" id="normalDetail">
+          <div class="label">ふつうの たしざん</div>
+          <div class="segmented normal-modes" id="normalModeButtons">
+            <button class="segment-btn active" data-normal-mode="1" type="button">＋1</button>
+            <button class="segment-btn" data-normal-mode="2" type="button">＋2</button>
+            <button class="segment-btn" data-normal-mode="3" type="button">＋3</button>
+            <button class="segment-btn" data-normal-mode="4" type="button">＋4</button>
+            <button class="segment-btn" data-normal-mode="5" type="button">＋5</button>
+            <button class="segment-btn" data-normal-mode="mix" type="button">まぜる</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="label">こたえかた</div>
+          <div class="segmented answer-modes" id="answerModeButtons">
+            <button class="segment-btn active" data-answer-mode="choices" type="button">4つから えらぶ</button>
+            <button class="segment-btn" data-answer-mode="input" type="button">キーボード入力</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="ready-view" id="readyView">
+        <div class="ready-card">
+          <p class="ready-title" id="readyTitle">「＋1」の れんしゅう</p>
+          <p class="ready-copy">スタートを押すと、時間をはかり始めます。<br>10もん ぜんぶ正解すると、ランキングに入ります。</p>
+          <button class="start-btn" id="startButton" type="button">スタート</button>
+        </div>
+      </section>
+
+      <section class="quiz-view" id="quizView" hidden>
+        <div class="stats" aria-label="成績">
+          <div class="stat"><span>もんだい</span><strong id="questionStat">1 / 10</strong></div>
+          <div class="stat"><span>せいかい</span><strong id="scoreStat">0</strong></div>
+          <div class="stat"><span>れんぞく</span><strong id="streakStat">0</strong></div>
+          <div class="stat timer"><span>かかった時間</span><strong id="elapsedStat">0.0秒</strong></div>
+        </div>
+
+        <div class="progress-track" aria-hidden="true">
+          <div class="progress-bar" id="progressBar"></div>
+        </div>
+
+        <div class="quiz-card">
+          <p class="question-number" id="modeLabel">「＋1」の れんしゅう</p>
+          <p class="problem" id="problem" aria-live="polite">1 + 1 = ?</p>
+          <div class="feedback" id="feedback" aria-live="assertive"></div>
+
+          <div class="answers" id="answers" aria-label="こたえの選択肢"></div>
+
+          <form class="input-answer" id="inputAnswer" novalidate>
+            <input
+              class="number-input"
+              id="numberInput"
+              type="number"
+              min="0"
+              max="20"
+              step="1"
+              inputmode="numeric"
+              autocomplete="off"
+              aria-label="こたえを入力"
+              placeholder="こたえ"
+            />
+            <button class="submit-answer" id="submitAnswer" type="submit">こたえる</button>
+          </form>
+
+          <div class="actions">
+            <button class="action-btn primary" id="nextButton" type="button" hidden>つぎの もんだい</button>
+          </div>
+        </div>
+
+        <p class="hint" id="hintText">まちがえた問題は、すぐにはくり返さず、あとで出やすくなります。</p>
+      </section>
+
+      <section class="result" id="resultView" aria-live="polite" hidden>
+        <div class="result-emoji" id="resultEmoji">🎉</div>
+        <h2>10もん おわりました！</h2>
+        <p class="result-score"><span id="finalScore">0</span> / 10</p>
+        <p class="result-message" id="resultMessage"></p>
+
+        <div class="result-time-card">
+          <span>10もんに かかった時間</span>
+          <strong id="finalTotalTime">0.0秒</strong>
+        </div>
+
+        <div class="rank-message" id="rankMessage"></div>
+
+        <div class="ranking" id="rankingBox">
+          <h3>トップ5</h3>
+          <div id="rankingList"></div>
+        </div>
+
+        <div class="wrong-summary" id="wrongSummary"></div>
+
+        <div class="actions">
+          <button class="action-btn primary" id="retryButton" type="button">おなじモードで もういちど</button>
+          <button class="action-btn secondary" id="changeModeButton" type="button">モードを えらぶ</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const TOTAL_QUESTIONS = 10;
+      const COOLDOWN_SIZE = 2;
+      const DIFFICULTY_KEY = "tashizan-practice-difficulty-v3";
+      const RANKING_KEY = "tashizan-practice-rankings-v3";
+      const MAX_RANKING_HISTORY = 50;
+
+      const state = {
+        mainMode: "normal",
+        normalMode: "1",
+        answerMode: "choices",
+        running: false,
+        questionIndex: 0,
+        score: 0,
+        streak: 0,
+        answered: false,
+        current: null,
+        recentKeys: [],
+        sessionStartMs: 0,
+        finalElapsedMs: 0,
+        timerId: null,
+        difficulty: loadJson(DIFFICULTY_KEY, loadJson("tashizan-practice-difficulty-v2", {})),
+        rankings: loadJson(RANKING_KEY, {}),
+        sessionMistakes: {},
+        results: []
+      };
+
+      const els = {
+        settings: document.getElementById("settings"),
+        mainModeButtons: document.getElementById("mainModeButtons"),
+        normalModeButtons: document.getElementById("normalModeButtons"),
+        answerModeButtons: document.getElementById("answerModeButtons"),
+        normalDetail: document.getElementById("normalDetail"),
+        readyView: document.getElementById("readyView"),
+        readyTitle: document.getElementById("readyTitle"),
+        startButton: document.getElementById("startButton"),
+        quizView: document.getElementById("quizView"),
+        resultView: document.getElementById("resultView"),
+        questionStat: document.getElementById("questionStat"),
+        scoreStat: document.getElementById("scoreStat"),
+        streakStat: document.getElementById("streakStat"),
+        elapsedStat: document.getElementById("elapsedStat"),
+        progressBar: document.getElementById("progressBar"),
+        modeLabel: document.getElementById("modeLabel"),
+        problem: document.getElementById("problem"),
+        feedback: document.getElementById("feedback"),
+        answers: document.getElementById("answers"),
+        inputAnswer: document.getElementById("inputAnswer"),
+        numberInput: document.getElementById("numberInput"),
+        submitAnswer: document.getElementById("submitAnswer"),
+        nextButton: document.getElementById("nextButton"),
+        hintText: document.getElementById("hintText"),
+        finalScore: document.getElementById("finalScore"),
+        finalTotalTime: document.getElementById("finalTotalTime"),
+        resultEmoji: document.getElementById("resultEmoji"),
+        resultMessage: document.getElementById("resultMessage"),
+        rankMessage: document.getElementById("rankMessage"),
+        rankingList: document.getElementById("rankingList"),
+        wrongSummary: document.getElementById("wrongSummary"),
+        retryButton: document.getElementById("retryButton"),
+        changeModeButton: document.getElementById("changeModeButton")
+      };
+
+      function loadJson(key, fallback) {
+        try {
+          const value = JSON.parse(localStorage.getItem(key) || "null");
+          return value && typeof value === "object" ? value : fallback;
+        } catch (_error) {
+          return fallback;
+        }
+      }
+
+      function saveJson(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch (_error) {
+          // 保存できない環境でも練習は続ける。
+        }
+      }
+
+      function shuffle(array) {
+        const copy = [...array];
+        for (let i = copy.length - 1; i > 0; i -= 1) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function formatSeconds(milliseconds) {
+        return `${(milliseconds / 1000).toFixed(1)}秒`;
+      }
+
+      function modeText() {
+        if (state.mainMode === "normal") {
+          return state.normalMode === "mix"
+            ? "「＋1〜＋5」を まぜた れんしゅう"
+            : `「＋${state.normalMode}」の れんしゅう`;
+        }
+        if (state.mainMode === "make5") return "「たして5」の れんしゅう";
+        if (state.mainMode === "make10") return "「たして10」の れんしゅう";
+        return "「たして5・たして10」の くみあわせ";
+      }
+
+      function rankingKey() {
+        const problemKey = state.mainMode === "normal"
+          ? `normal:${state.normalMode}`
+          : state.mainMode;
+        return `${problemKey}|${state.answerMode}`;
+      }
+
+      function buildQuestionBank() {
+        if (state.mainMode === "normal") {
+          const addends = state.normalMode === "mix"
+            ? [1, 2, 3, 4, 5]
+            : [Number(state.normalMode)];
+          const bank = [];
+          for (let base = 1; base <= 10; base += 1) {
+            addends.forEach((addend) => {
+              bank.push({
+                key: `normal:${base}+${addend}`,
+                type: "normal",
+                base,
+                addend,
+                answer: base + addend,
+                prompt: `${base} + ${addend} = ?`
+              });
+            });
+          }
+          return bank;
+        }
+
+        const make5 = [1, 2, 3, 4].map((base) => ({
+          key: `make5:${base}`,
+          type: "make5",
+          base,
+          target: 5,
+          answer: 5 - base,
+          prompt: `${base} + □ = 5`
+        }));
+
+        const make10 = Array.from({ length: 9 }, (_, index) => index + 1).map((base) => ({
+          key: `make10:${base}`,
+          type: "make10",
+          base,
+          target: 10,
+          answer: 10 - base,
+          prompt: `${base} + □ = 10`
+        }));
+
+        if (state.mainMode === "make5") return make5;
+        if (state.mainMode === "make10") return make10;
+        return [...make5, ...make10];
+      }
+
+      function difficultyScore(key) {
+        const stored = Number(state.difficulty[key] || 0);
+        const sessionExtra = Number(state.sessionMistakes[key] || 0) * 2;
+        return Math.max(0, stored + sessionExtra);
+      }
+
+      function weightedPick(items) {
+        const weighted = items.map((item) => ({
+          item,
+          weight: 1 + difficultyScore(item.key) * 1.8
+        }));
+        const total = weighted.reduce((sum, entry) => sum + entry.weight, 0);
+        let cursor = Math.random() * total;
+        for (const entry of weighted) {
+          cursor -= entry.weight;
+          if (cursor <= 0) return entry.item;
+        }
+        return weighted[weighted.length - 1].item;
+      }
+
+      function makeChoices(question) {
+        let allowed;
+        if (question.type === "make5") {
+          allowed = [1, 2, 3, 4];
+        } else if (question.type === "make10") {
+          allowed = Array.from({ length: 9 }, (_, index) => index + 1);
+        } else {
+          allowed = Array.from({ length: 14 }, (_, index) => index + 2);
+        }
+
+        const answer = question.answer;
+        const otherValues = shuffle(allowed.filter((value) => value !== answer));
+        const choices = [answer, ...otherValues.slice(0, 3)];
+
+        if (choices.length !== 4 || new Set(choices).size !== 4) {
+          throw new Error("選択肢は必ず異なる4個である必要があります。");
+        }
+        return shuffle(choices);
+      }
+
+      function makeQuestion() {
+        const bank = buildQuestionBank();
+        let candidates = bank.filter((question) => !state.recentKeys.includes(question.key));
+        if (candidates.length === 0) {
+          candidates = bank.filter((question) => question.key !== state.recentKeys[0]);
+        }
+        if (candidates.length === 0) candidates = bank;
+
+        const question = weightedPick(candidates);
+        state.recentKeys.unshift(question.key);
+        state.recentKeys = state.recentKeys.slice(0, COOLDOWN_SIZE);
+
+        return {
+          ...question,
+          choices: makeChoices(question)
+        };
+      }
+
+      function elapsedMs() {
+        if (!state.sessionStartMs) return 0;
+        if (!state.running) return state.finalElapsedMs;
+        return Math.max(0, performance.now() - state.sessionStartMs);
+      }
+
+      function updateTimerDisplay() {
+        els.elapsedStat.textContent = formatSeconds(elapsedMs());
+      }
+
+      function startTimer() {
+        stopTimer();
+        state.sessionStartMs = performance.now();
+        state.finalElapsedMs = 0;
+        state.running = true;
+        updateTimerDisplay();
+        state.timerId = window.setInterval(updateTimerDisplay, 100);
+      }
+
+      function stopTimer() {
+        if (state.timerId !== null) {
+          window.clearInterval(state.timerId);
+          state.timerId = null;
+        }
+      }
+
+      function finishTimer() {
+        if (state.running) state.finalElapsedMs = Math.max(0, performance.now() - state.sessionStartMs);
+        state.running = false;
+        stopTimer();
+        updateTimerDisplay();
+      }
+
+      function updateStats() {
+        els.questionStat.textContent = `${Math.min(state.questionIndex + 1, TOTAL_QUESTIONS)} / ${TOTAL_QUESTIONS}`;
+        els.scoreStat.textContent = String(state.score);
+        els.streakStat.textContent = String(state.streak);
+        els.progressBar.style.width = `${(state.questionIndex / TOTAL_QUESTIONS) * 100}%`;
+        updateTimerDisplay();
+      }
+
+      function renderAnswerArea() {
+        const isChoiceMode = state.answerMode === "choices";
+        els.answers.hidden = !isChoiceMode;
+        els.inputAnswer.classList.toggle("show", !isChoiceMode);
+        els.hintText.textContent = isChoiceMode
+          ? "4つの中からえらんでね。まちがえた問題は、すぐにはくり返さず、あとで出やすくなります。"
+          : "数字を入力して「こたえる」か、Enterキーを押してね。";
+
+        if (isChoiceMode) {
+          els.answers.innerHTML = "";
+          state.current.choices.forEach((value) => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "answer-btn";
+            button.textContent = String(value);
+            button.dataset.value = String(value);
+            button.setAttribute("aria-label", `こたえ ${value}`);
+            button.addEventListener("click", () => checkAnswer(value, button));
+            els.answers.appendChild(button);
+          });
+        } else {
+          els.numberInput.disabled = false;
+          els.submitAnswer.disabled = false;
+          els.numberInput.value = "";
+          window.setTimeout(() => els.numberInput.focus({ preventScroll: true }), 0);
+        }
+      }
+
+      function renderQuestion() {
+        state.answered = false;
+        state.current = makeQuestion();
+        updateStats();
+        els.modeLabel.textContent = modeText();
+        els.problem.textContent = state.current.prompt;
+        els.feedback.textContent = "";
+        els.feedback.className = "feedback";
+        els.nextButton.hidden = true;
+        renderAnswerArea();
+      }
+
+      function explainWrongAnswer(question) {
+        if (question.type === "make5" || question.type === "make10") {
+          return `${question.base} に ${question.answer} を たすと ${question.target}。だから □ は ${question.answer} だよ。`;
+        }
+        return `${question.base} に ${question.addend} を たすと ${question.answer} だよ。`;
+      }
+
+      function updateDifficulty(question, isCorrect) {
+        const previous = Number(state.difficulty[question.key] || 0);
+        if (isCorrect) {
+          state.difficulty[question.key] = Math.max(0, previous - 0.35);
+        } else {
+          state.difficulty[question.key] = Math.min(10, previous + 1.6);
+          state.sessionMistakes[question.key] = Number(state.sessionMistakes[question.key] || 0) + 1;
+        }
+        saveJson(DIFFICULTY_KEY, state.difficulty);
+      }
+
+      function playTone(isCorrect) {
+        try {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          const context = new AudioContextClass();
+          const oscillator = context.createOscillator();
+          const gain = context.createGain();
+          oscillator.type = "sine";
+          oscillator.frequency.setValueAtTime(isCorrect ? 660 : 220, context.currentTime);
+          if (isCorrect) oscillator.frequency.exponentialRampToValueAtTime(880, context.currentTime + 0.12);
+          gain.gain.setValueAtTime(0.0001, context.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.12, context.currentTime + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.18);
+          oscillator.connect(gain);
+          gain.connect(context.destination);
+          oscillator.start();
+          oscillator.stop(context.currentTime + 0.2);
+          oscillator.addEventListener("ended", () => context.close());
+        } catch (_error) {
+          // 音が使えない環境でも回答処理は続ける。
+        }
+      }
+
+      function checkAnswer(value, selectedButton = null) {
+        if (state.answered || !state.running || !Number.isFinite(value)) return;
+        state.answered = true;
+
+        const isCorrect = value === state.current.answer;
+        updateDifficulty(state.current, isCorrect);
+        state.results.push({
+          key: state.current.key,
+          prompt: state.current.prompt,
+          answer: state.current.answer,
+          selected: value,
+          correct: isCorrect
+        });
+
+        if (state.answerMode === "choices") {
+          const buttons = [...els.answers.querySelectorAll(".answer-btn")];
+          buttons.forEach((button) => {
+            button.disabled = true;
+            if (Number(button.dataset.value) === state.current.answer) button.classList.add("correct");
+          });
+          if (!isCorrect && selectedButton) selectedButton.classList.add("wrong");
+        } else {
+          els.numberInput.disabled = true;
+          els.submitAnswer.disabled = true;
+        }
+
+        if (isCorrect) {
+          state.score += 1;
+          state.streak += 1;
+          els.feedback.textContent = state.streak >= 3
+            ? `せいかい！ ${state.streak}もん れんぞく！`
+            : "せいかい！ よくできました。";
+          els.feedback.classList.add("good");
+        } else {
+          state.streak = 0;
+          els.feedback.textContent = `おしい！ ${explainWrongAnswer(state.current)}`;
+          els.feedback.classList.add("bad");
+        }
+
+        playTone(isCorrect);
+        els.scoreStat.textContent = String(state.score);
+        els.streakStat.textContent = String(state.streak);
+        els.progressBar.style.width = `${((state.questionIndex + 1) / TOTAL_QUESTIONS) * 100}%`;
+
+        const isLastQuestion = state.questionIndex + 1 >= TOTAL_QUESTIONS;
+        if (isLastQuestion) finishTimer();
+        els.nextButton.textContent = isLastQuestion ? "けっかを みる" : "つぎの もんだい";
+        els.nextButton.hidden = false;
+        els.nextButton.focus({ preventScroll: true });
+      }
+
+      function submitTypedAnswer() {
+        const raw = els.numberInput.value.trim();
+        if (raw === "") {
+          els.feedback.textContent = "こたえを 入れてね。";
+          els.feedback.className = "feedback bad";
+          els.numberInput.focus();
+          return;
+        }
+        const value = Number(raw);
+        if (!Number.isInteger(value)) {
+          els.feedback.textContent = "せいすうで 入れてね。";
+          els.feedback.className = "feedback bad";
+          els.numberInput.focus();
+          return;
+        }
+        checkAnswer(value);
+      }
+
+      function nextQuestion() {
+        if (!state.answered) return;
+        state.questionIndex += 1;
+        if (state.questionIndex >= TOTAL_QUESTIONS) {
+          showResult();
+        } else {
+          renderQuestion();
+        }
+      }
+
+      function registerRanking() {
+        const key = rankingKey();
+        const previous = Array.isArray(state.rankings[key]) ? state.rankings[key] : [];
+        const rank = 1 + previous.filter((time) => Number(time) < state.finalElapsedMs).length;
+        const updated = [...previous, state.finalElapsedMs]
+          .map(Number)
+          .filter(Number.isFinite)
+          .sort((a, b) => a - b)
+          .slice(0, MAX_RANKING_HISTORY);
+        state.rankings[key] = updated;
+        saveJson(RANKING_KEY, state.rankings);
+        return { rank, top5: updated.slice(0, 5) };
+      }
+
+      function currentTop5() {
+        const list = state.rankings[rankingKey()];
+        return Array.isArray(list) ? list.slice(0, 5) : [];
+      }
+
+      function renderRanking(top5, currentTime, ranked) {
+        if (top5.length === 0) {
+          els.rankingList.innerHTML = '<p class="ranking-empty">まだ きろくが ありません。</p>';
+          return;
+        }
+        const list = document.createElement("ol");
+        let highlighted = false;
+        top5.forEach((time) => {
+          const item = document.createElement("li");
+          item.textContent = formatSeconds(time);
+          if (ranked && !highlighted && Math.abs(time - currentTime) < 0.5) {
+            item.classList.add("current");
+            item.textContent += "　← 今回";
+            highlighted = true;
+          }
+          list.appendChild(item);
+        });
+        els.rankingList.innerHTML = "";
+        els.rankingList.appendChild(list);
+      }
+
+      function showResult() {
+        if (state.running) finishTimer();
+        els.quizView.hidden = true;
+        els.resultView.hidden = false;
+        els.finalScore.textContent = String(state.score);
+        els.finalTotalTime.textContent = formatSeconds(state.finalElapsedMs);
+
+        let top5;
+        if (state.score === TOTAL_QUESTIONS) {
+          els.resultEmoji.textContent = "🏆";
+          els.resultMessage.textContent = "ぜんもん せいかい！ ランキングに とうろくしました。";
+          const ranking = registerRanking();
+          top5 = ranking.top5;
+          els.rankMessage.textContent = ranking.rank <= 5
+            ? `今回は ${ranking.rank}い！ トップ5に入りました。`
+            : `今回は ${ranking.rank}いでした。トップ5を めざそう！`;
+        } else if (state.score >= 8) {
+          els.resultEmoji.textContent = "🎉";
+          els.resultMessage.textContent = "とても よくできました！";
+          els.rankMessage.textContent = "ランキングは、10もん ぜんぶ正解したときだけ とうろくされます。";
+          top5 = currentTop5();
+        } else if (state.score >= 5) {
+          els.resultEmoji.textContent = "😊";
+          els.resultMessage.textContent = "いい ちょうし！ もういちど やってみよう。";
+          els.rankMessage.textContent = "ランキングは、10もん ぜんぶ正解したときだけ とうろくされます。";
+          top5 = currentTop5();
+        } else {
+          els.resultEmoji.textContent = "🌱";
+          els.resultMessage.textContent = "れんしゅうすれば どんどん できるよ。";
+          els.rankMessage.textContent = "ランキングは、10もん ぜんぶ正解したときだけ とうろくされます。";
+          top5 = currentTop5();
+        }
+
+        renderRanking(top5, state.finalElapsedMs, state.score === TOTAL_QUESTIONS);
+
+        const wrongResults = state.results.filter((result) => !result.correct);
+        if (wrongResults.length === 0) {
+          els.wrongSummary.innerHTML = "<strong>まちがえた もんだい：</strong> なし。ぜんぶ できました！";
+        } else {
+          const unique = [];
+          const seen = new Set();
+          wrongResults.forEach((result) => {
+            if (!seen.has(result.key)) {
+              seen.add(result.key);
+              unique.push(`${result.prompt.replace("?", "□")} → ${result.answer}`);
+            }
+          });
+          els.wrongSummary.innerHTML = `<strong>もういちど れんしゅうする もんだい：</strong><br>${unique.join("<br>")}`;
+        }
+
+        els.retryButton.focus({ preventScroll: true });
+      }
+
+      function setSettingsDisabled(disabled) {
+        [...els.settings.querySelectorAll("button")].forEach((button) => {
+          button.disabled = disabled;
+        });
+      }
+
+      function startGame() {
+        stopTimer();
+        state.questionIndex = 0;
+        state.score = 0;
+        state.streak = 0;
+        state.answered = false;
+        state.current = null;
+        state.recentKeys = [];
+        state.sessionStartMs = 0;
+        state.finalElapsedMs = 0;
+        state.sessionMistakes = {};
+        state.results = [];
+        els.resultView.hidden = true;
+        els.readyView.hidden = true;
+        els.quizView.hidden = false;
+        setSettingsDisabled(true);
+        startTimer();
+        renderQuestion();
+      }
+
+      function showReady() {
+        stopTimer();
+        state.running = false;
+        state.sessionStartMs = 0;
+        state.finalElapsedMs = 0;
+        els.elapsedStat.textContent = "0.0秒";
+        els.resultView.hidden = true;
+        els.quizView.hidden = true;
+        els.readyView.hidden = false;
+        setSettingsDisabled(false);
+        els.readyTitle.textContent = modeText();
+        els.normalDetail.hidden = state.mainMode !== "normal";
+      }
+
+      function selectMainMode(mode) {
+        if (state.running) return;
+        state.mainMode = mode;
+        [...els.mainModeButtons.querySelectorAll("[data-main-mode]")].forEach((button) => {
+          const active = button.dataset.mainMode === mode;
+          button.classList.toggle("active", active);
+          button.setAttribute("aria-pressed", String(active));
+        });
+        els.normalDetail.hidden = mode !== "normal";
+        els.readyTitle.textContent = modeText();
+      }
+
+      function selectNormalMode(mode) {
+        if (state.running) return;
+        state.normalMode = mode;
+        [...els.normalModeButtons.querySelectorAll("[data-normal-mode]")].forEach((button) => {
+          const active = button.dataset.normalMode === mode;
+          button.classList.toggle("active", active);
+          button.setAttribute("aria-pressed", String(active));
+        });
+        els.readyTitle.textContent = modeText();
+      }
+
+      function selectAnswerMode(mode) {
+        if (state.running) return;
+        state.answerMode = mode;
+        [...els.answerModeButtons.querySelectorAll("[data-answer-mode]")].forEach((button) => {
+          const active = button.dataset.answerMode === mode;
+          button.classList.toggle("active", active);
+          button.setAttribute("aria-pressed", String(active));
+        });
+      }
+
+      els.mainModeButtons.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-main-mode]");
+        if (button) selectMainMode(button.dataset.mainMode);
+      });
+
+      els.normalModeButtons.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-normal-mode]");
+        if (button) selectNormalMode(button.dataset.normalMode);
+      });
+
+      els.answerModeButtons.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-answer-mode]");
+        if (button) selectAnswerMode(button.dataset.answerMode);
+      });
+
+      els.startButton.addEventListener("click", startGame);
+
+      els.inputAnswer.addEventListener("submit", (event) => {
+        event.preventDefault();
+        submitTypedAnswer();
+      });
+
+      els.nextButton.addEventListener("click", nextQuestion);
+      els.retryButton.addEventListener("click", startGame);
+      els.changeModeButton.addEventListener("click", showReady);
+
+      document.addEventListener("keydown", (event) => {
+        if (!state.running || els.quizView.hidden) return;
+        if ((event.key === "Enter" || event.key === " ") && !els.nextButton.hidden && document.activeElement !== els.numberInput) {
+          event.preventDefault();
+          nextQuestion();
+        }
+      });
+
+      selectMainMode("normal");
+      selectNormalMode("1");
+      selectAnswerMode("choices");
+      showReady();
+    })();
+  </script>
+</body>
+</html>
